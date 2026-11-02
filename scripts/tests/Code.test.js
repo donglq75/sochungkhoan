@@ -23,8 +23,8 @@ class Sheet {
   showSheet(){this.hidden=false;}
   isSheetHidden(){return this.hidden;}
   getName(){return this.name;}
-  setName(n){this.name=n;return this;}
-  copyTo(book){const copy=new Sheet('Copy',this.max);copy.values=new Map(this.values);copy.formulas=new Map(this.formulas);book.sheets.set(copy.name,copy);return copy;}
+  setName(n){if(this.book){this.book.sheets.delete(this.name);this.book.sheets.set(n,this);}this.name=n;return this;}
+  copyTo(book){const copy=new Sheet('Copy',this.max);copy.values=new Map(this.values);copy.formulas=new Map(this.formulas);copy.book=book;book.sheets.set(copy.name,copy);return copy;}
 }
 class Book {
   constructor(){this.sheets=new Map([['PC1',new Sheet('PC1')],['SSI. V2',new Sheet('SSI. V2')],['SSI',new Sheet('SSI')],['Dash board',new Sheet('Dash board')]]);this.sheets.get('PC1').getRange(2,2).setFormula('=SUM(B4:B4)');this.sheets.get('PC1').getRange(2,4).setFormula('=SUM(D4:D4)');this.sheets.get('Dash board').getRange(3,2).setFormula('=SUM(B9:B9)');}
