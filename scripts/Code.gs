@@ -1,7 +1,7 @@
 const SPREADSHEET_ID = '1HjOSX7PgHFJ3FgrWuoqGSue-TMEkJa3EuOsJUFlwvQI';
 const SYNC_TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_TOKEN';
 const CASH_START_DATE = '2026-04-10';
-const STOCK_SHEETS = { PC1: 'PC1', SSI: 'SSI. V2' };
+const STOCK_TEMPLATE = 'PC1';
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -53,6 +53,10 @@ function doPost(e) {
           known.set(id, {status:'pending', sheet:plan.sheet, row:plan.row, logRow:logRow});
         }
         writePlan_(ss, plan);
+        if (plan.kind === 'stock' && plan.kindEvent === 'sell') {
+          const closed = ss.getSheetByName(plan.sheet);
+          if (closed && remainingShares_(closed) === 0) closed.hideSheet();
+        }
         log.getRange(logRow,6,1,3).setValues([['done',plan.sheet,plan.row]]);
         known.set(id, {status:'done', sheet:plan.sheet, row:plan.row, logRow:logRow});
         added++;
@@ -124,10 +128,12 @@ function buildPlan_(ss, ev, prior, reservedRows) {
   }
 
   const ticker = sheetTicker_(ev.ticker);
-  const sh = ss.getSheetByName(ticker);
-  if (!sh) throw new Error('Không tìm thấy sheet "' + ticker + '".');
-  if (prior && prior.sheet && prior.sheet !== ticker) throw new Error('Không khớp đích retry');
-  const row = prior && prior.status === 'pending' ? prior.row : nextDataRow_(sh,4,[1,2,3,5,6,7,9],reservedRows,ticker);
+  const sh = prior && prior.status === 'pending'
+    ? ss.getSheetByName(prior.sheet)
+    : resolveActiveStockSheet_(ss, ticker);
+  if (!sh) throw new Error('Không tìm thấy sheet đích cho mã ' + ticker);
+  if (prior && prior.sheet && prior.sheet !== sh.getName()) throw new Error('Không khớp đích retry');
+  const row = prior && prior.status === 'pending' ? prior.row : nextDataRow_(sh,4,[1,2,3,5,6,7,9],reservedRows,sh.getName());
   const qty = Number(ev.qty || 0), price = Number(ev.price || 0), updates = [];
   updates.push({col:1,value:date});
   if (ev.kind === 'buy') {
@@ -144,14 +150,50 @@ function buildPlan_(ss, ev, prior, reservedRows) {
     if (!(qty > 0)) throw new Error('Số cổ phiếu thưởng phải lớn hơn 0');
     updates.push({col:2,value:qty},{col:3,value:0},{col:4,formula:'=B'+row+'*C'+row},{col:9,value:'CP thưởng'});
   }
-  return {kind:'stock',sheet:ticker,row,date,updates};
+  const heldBefore = remainingShares_(sh, prior && prior.status === 'pending' ? prior.row : 0);
+  if (ev.kind === 'sell' && heldBefore < qty) throw new Error('Số lượng bán lớn hơn số cổ phiếu đang nắm giữ trong chu kỳ này.');
+  return {kind:'stock',sheet:sh.getName(),row,date,kindEvent:ev.kind,updates};
 }
 
 function sheetTicker_(value) {
-  const ticker = String(value || '').trim().toUpperCase().replace(/\s+/g,' ');
-  if (ticker === 'PC1') return STOCK_SHEETS.PC1;
-  if (ticker === 'SSI' || ticker === 'SSI. V2' || ticker === 'SSI V2') return STOCK_SHEETS.SSI;
-  throw new Error('Ứng dụng chỉ đồng bộ mã PC1 và SSI');
+  const ticker = String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (!/^[A-Z0-9]{3,5}$/.test(ticker)) throw new Error('Mã chứng khoán phải gồm 3–5 chữ/số.');
+  return ticker;
+}
+
+function sheetVersion_(name, ticker) {
+  const n = String(name || '').trim().toUpperCase().replace(/\s+/g,'');
+  const m = n.match(/\.V(\d+)$/);
+  const base = n.replace(/\.V\d+$/,'').replace(/[^A-Z0-9]/g,'');
+  return base === ticker ? (m ? Number(m[1]) : 1) : 0;
+}
+
+function resolveActiveStockSheet_(ss, ticker) {
+  const matches = ss.getSheets().map(sh => ({sh,version:sheetVersion_(sh.getName(),ticker)})).filter(x => x.version > 0);
+  matches.sort((a,b) => b.version-a.version);
+  const active = matches.find(x => !x.sh.isSheetHidden());
+  if (active) return active.sh;
+  const nextVersion = matches.length ? matches[0].version + 1 : 1;
+  const name = nextVersion === 1 ? ticker : ticker + '.V' + nextVersion;
+  const template = ss.getSheetByName(STOCK_TEMPLATE);
+  if (!template) throw new Error('Không tìm thấy tab mẫu ' + STOCK_TEMPLATE);
+  const copy = template.copyTo(ss);
+  copy.setName(name);
+  copy.showSheet();
+  clearTemplateTransactions_(copy);
+  return copy;
+}
+
+function clearTemplateTransactions_(sh) {
+  const max = sh.getMaxRows();
+  if (max >= 4) sh.getRange(4,1,max-3,9).clearContent();
+}
+
+function remainingShares_(sh, excludeRow) {
+  const last = lastDataRow_(sh,4,[1,2,3,5,6,7,9]);
+  if (last < 4) return 0;
+  const rows = sh.getRange(4,1,last-3,7).getValues();
+  return rows.reduce((sum,r,i) => sum + (4+i === Number(excludeRow) ? 0 : Number(r[1]||0) - Number(r[4]||0)),0);
 }
 
 function writePlan_(ss, plan) {
