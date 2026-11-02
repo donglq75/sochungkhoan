@@ -24,14 +24,25 @@ function doPost(e) {
         if (!ev || !ev.id || !ev.kind) throw new Error('Sự kiện thiếu mã hoặc loại giao dịch');
         const id = String(ev.id);
         const prior = known.get(id);
-        if (prior && prior.status !== 'pending') { skipped++; return; }
 
-        if (baseline && !prior) {
+        // Baseline is strictly read-only for portfolio sheets. It only records
+        // event IDs that already exist in the app; it must never write a row.
+        if (baseline) {
+          if (prior) {
+            if (prior.status === 'pending') {
+              errors.push('Sự kiện ' + id + ' đang pending; cần kiểm tra thủ công trước khi tạo mốc ban đầu.');
+            } else {
+              skipped++;
+            }
+            return;
+          }
           const logRow = appendLog_(log, id, ev, 'baseline', '', '');
-          known.set(id, {status:'baseline', row:logRow});
+          known.set(id, {status:'baseline', row:logRow, logRow:logRow});
           skipped++;
           return;
         }
+
+        if (prior && prior.status !== 'pending') { skipped++; return; }
         const plan = buildPlan_(ss, ev, prior, reservedRows);
         reservedRows.set(plan.sheet, Math.max(reservedRows.get(plan.sheet) || 0, plan.row));
 
@@ -152,31 +163,15 @@ function writePlan_(ss, plan) {
       const cell = sh.getRange(plan.row,u.col);
       if (u.formula) cell.setFormula(u.formula); else cell.setValue(u.value);
     });
-    extendStockTotals_(sh, plan.row);
   } else {
     sh.getRange(plan.row,1,1,4).setValues([[
       plan.date, plan.kindEvent === 'deposit' ? plan.amount : '',
       plan.kindEvent === 'withdraw' ? plan.amount : '', 'App'
     ]]);
-    extendCashTotals_(sh, plan.row);
   }
 }
 
-function extendStockTotals_(sh, row) {
-  [2,4,5,7].forEach(col => {
-    const cell = sh.getRange(2,col), formula = cell.getFormula();
-    const m = formula.match(/^=SUM\(([A-Z]+4):([A-Z]+)(\d+)\)$/i);
-    if (m && row > Number(m[3])) cell.setFormula('=SUM(' + m[1] + '4:' + m[2] + row + ')');
-  });
-}
-
-function extendCashTotals_(sh, row) {
-  [2,3].forEach(col => {
-    const cell = sh.getRange(3,col), formula = cell.getFormula();
-    const m = formula.match(/^=SUM\(([A-Z]+9):([A-Z]+)(\d+)\)$/i);
-    if (m && row > Number(m[3])) cell.setFormula('=SUM(' + m[1] + '9:' + m[2] + row + ')');
-  });
-}
+// Summary formulas belong to the workbook and are intentionally never edited by sync.
 
 function nextDataRow_(sh, first, columns, reservedRows, sheetName) {
   return Math.max(lastDataRow_(sh,first,columns) + 1, (reservedRows.get(sheetName) || 0) + 1);
