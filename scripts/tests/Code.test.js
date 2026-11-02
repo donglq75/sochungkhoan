@@ -11,6 +11,7 @@ class Range {
   setValue(value,ri=0,ci=0){const key=(this.row+ri)+','+(this.col+ci);if(this.sheet.failCell===key){this.sheet.failCell=null;throw new Error('simulated write interruption');}this.sheet.values.set(key,value);this.sheet.formulas.delete((this.row+ri)+','+(this.col+ci));return this;}
   getFormula(){return this.sheet.formulas.get(this.row+','+this.col)||'';}
   setFormula(formula){this.sheet.formulas.set(this.row+','+this.col,formula);this.sheet.values.set(this.row+','+this.col,'');return this;}
+  clearContent(){for(let r=0;r<this.rows;r++)for(let c=0;c<this.cols;c++){this.sheet.values.delete((this.row+r)+','+(this.col+c));this.sheet.formulas.delete((this.row+r)+','+(this.col+c));}return this;}
 }
 class Sheet {
   constructor(name,max=120){this.name=name;this.max=max;this.values=new Map();this.formulas=new Map();this.hidden=false;}
@@ -19,10 +20,16 @@ class Sheet {
   insertRowsAfter(after,count){this.max+=count;}
   getRange(row,col,rows=1,cols=1){return new Range(this,row,col,rows,cols);}
   hideSheet(){this.hidden=true;}
+  showSheet(){this.hidden=false;}
+  isSheetHidden(){return this.hidden;}
+  getName(){return this.name;}
+  setName(n){this.name=n;return this;}
+  copyTo(book){const copy=new Sheet('Copy',this.max);copy.values=new Map(this.values);copy.formulas=new Map(this.formulas);book.sheets.set(copy.name,copy);return copy;}
 }
 class Book {
   constructor(){this.sheets=new Map([['PC1',new Sheet('PC1')],['SSI. V2',new Sheet('SSI. V2')],['SSI',new Sheet('SSI')],['Dash board',new Sheet('Dash board')]]);this.sheets.get('PC1').getRange(2,2).setFormula('=SUM(B4:B4)');this.sheets.get('PC1').getRange(2,4).setFormula('=SUM(D4:D4)');this.sheets.get('Dash board').getRange(3,2).setFormula('=SUM(B9:B9)');}
   getSheetByName(name){return this.sheets.get(name)||null;}
+  getSheets(){return [...this.sheets.values()];}
   insertSheet(name){const sh=new Sheet(name);this.sheets.set(name,sh);return sh;}
 }
 const book=new Book(), context={console,Map,Set,Date,Math,Number,String,Array,JSON,Error,
@@ -86,4 +93,21 @@ assert.equal(r.added,1);assert.equal(book.getSheetByName('Dash board').getRange(
 r=post({events:[{id:'bad-ticker',kind:'buy',ticker:'FPT',date:'2026-10-31',qty:1,price:1}]});
 assert.equal(r.errors.length,1);assert.equal(book.getSheetByName('PC1').getRange(7,2).getValues()[0][0],'');
 
-console.log('Apps Script sync tests passed (baseline, retry IDs and row reservations, ticker mapping, cash cutoff, formula preservation).');
+
+r=post({events:[{id:'vnd-buy-1',kind:'buy',ticker:'VND',date:'2026-10-31',qty:100,price:20}]});
+assert.equal(r.added,1,'new ticker should create its first tab');
+assert.ok(book.getSheetByName('VND'),'VND tab was not created');
+assert.equal(book.getSheetByName('VND').getRange(4,2).getValues()[0][0],100);
+r=post({events:[{id:'vnd-sell-all',kind:'sell',ticker:'VND',date:'2026-11-01',qty:100,price:21}]});
+assert.equal(r.added,1,'sell-out should be recorded');
+assert.equal(book.getSheetByName('VND').isSheetHidden(),true,'sold-out cycle should be hidden');
+r=post({events:[{id:'vnd-buy-again',kind:'buy',ticker:'VND',date:'2026-11-02',qty:50,price:22}]});
+assert.equal(r.added,1,'repurchase should create next cycle');
+assert.ok(book.getSheetByName('VND.V2'),'VND.V2 tab was not created');
+assert.equal(book.getSheetByName('VND.V2').getRange(4,2).getValues()[0][0],50);
+assert.equal(book.getSheetByName('VND').isSheetHidden(),true,'old cycle must remain hidden');
+r=post({events:[{id:'vnd-sell-too-many',kind:'sell',ticker:'VND',date:'2026-11-02',qty:51,price:22}]});
+assert.equal(r.errors.length,1,'overselling current cycle should be rejected');
+assert.equal(book.getSheetByName('VND.V2').isSheetHidden(),false);
+
+console.log('Apps Script sync tests passed (baseline, retries, multi-ticker cycles, hide-on-zero, repurchase versioning, oversell guard, cash cutoff, formula preservation).');
