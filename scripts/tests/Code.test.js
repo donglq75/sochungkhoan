@@ -27,7 +27,7 @@ class Sheet {
   copyTo(book){const copy=new Sheet('Copy',this.max);copy.values=new Map(this.values);copy.formulas=new Map(this.formulas);copy.book=book;book.sheets.set(copy.name,copy);return copy;}
 }
 class Book {
-  constructor(){this.sheets=new Map([['PC1',new Sheet('PC1')],['SSI. V2',new Sheet('SSI. V2')],['SSI',new Sheet('SSI')],['Dash board',new Sheet('Dash board')]]);this.sheets.get('PC1').getRange(2,2).setFormula('=SUM(B4:B4)');this.sheets.get('PC1').getRange(2,4).setFormula('=SUM(D4:D4)');this.sheets.get('Dash board').getRange(3,2).setFormula('=SUM(B9:B9)');}
+  constructor(){this.sheets=new Map([['PC1',new Sheet('PC1')],['SSI. V2',new Sheet('SSI. V2')],['SSI',new Sheet('SSI')],['Dash board',new Sheet('Dash board')]]);this.sheets.get('SSI').hidden=true;this.sheets.get('PC1').getRange(2,2).setFormula('=SUM(B4:B4)');this.sheets.get('PC1').getRange(2,4).setFormula('=SUM(D4:D4)');this.sheets.get('Dash board').getRange(3,2).setFormula('=SUM(B9:B9)');}
   getSheetByName(name){return this.sheets.get(name)||null;}
   getSheets(){return [...this.sheets.values()];}
   insertSheet(name){const sh=new Sheet(name);this.sheets.set(name,sh);return sh;}
