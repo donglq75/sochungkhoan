@@ -110,4 +110,21 @@ r=post({events:[{id:'vnd-sell-too-many',kind:'sell',ticker:'VND',date:'2026-11-0
 assert.equal(r.errors.length,1,'overselling current cycle should be rejected');
 assert.equal(book.getSheetByName('VND.V2').isSheetHidden(),false);
 
+
+// A completely new ticker must clone the PC1 layout/formulas and start a clean cycle.
+r=post({events:[{id:'dgc-buy-1',kind:'buy',ticker:'DGC',date:'2026-11-02',qty:40,price:75}]});
+assert.equal(r.added,1,'unknown ticker should create a tab from the template');
+assert.ok(book.getSheetByName('DGC'),'new DGC tab was not created');
+assert.equal(book.getSheetByName('DGC').getRange(4,2).getValues()[0][0],40);
+assert.equal(book.getSheetByName('DGC').getRange(4,4).getFormula(),'=B4*C4','new tab must retain row formulas');
+assert.equal(book.getSheetByName('DGC').getRange(2,4).getFormula(),'=SUM(D4:D4)','new tab must retain summary formulas');
+r=post({events:[{id:'dgc-sell-all',kind:'sell',ticker:'DGC',date:'2026-11-02',qty:40,price:76}]});
+assert.equal(r.added,1);
+assert.equal(book.getSheetByName('DGC').isSheetHidden(),true);
+r=post({events:[{id:'dgc-buy-again',kind:'buy',ticker:'DGC',date:'2026-11-02',qty:10,price:77}]});
+assert.equal(r.added,1);
+assert.ok(book.getSheetByName('DGC.V2'),'repurchase must create DGC.V2');
+assert.equal(book.getSheetByName('DGC.V2').getRange(4,2).getValues()[0][0],10);
+assert.equal(book.getSheetByName('DGC').isSheetHidden(),true);
+
 console.log('Apps Script sync tests passed (baseline, retries, multi-ticker cycles, hide-on-zero, repurchase versioning, oversell guard, cash cutoff, formula preservation).');
