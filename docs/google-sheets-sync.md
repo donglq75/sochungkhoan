@@ -4,7 +4,7 @@ The Android app sends only recorded transactions and cash deposits/withdrawals. 
 
 ## One-time setup
 
-1. Open the Google Sheet with ID `1HjOSX7PgHFJ3FgrWuoqGSue-TMEkJa3EuOsJUFlwvQI` using the Google account that owns it.
+1. Open the Google Sheet using the Google account that owns it.
 2. Open **Extensions → Apps Script**.
 3. Replace the editor contents with `Code.gs` from this repository.
 4. Change `SYNC_TOKEN` to a long random value of your own. Do not share it.
@@ -17,10 +17,17 @@ The endpoint checks the token before writing. Use a private token, and do not pu
 
 ## What gets written
 
-- The app accepts 3–5 character stock tickers. The first cycle uses the ticker as the tab name; later cycles use `.V2`, `.V3`, etc. Existing `SSI. V2` is recognized as SSI cycle 2.
+- The app accepts 3–5 character stock tickers. The first investment cycle uses the ticker as the tab name; later cycles use `.V2`, `.V3`, etc. Existing names such as `SSI. V2` (with a space) are recognized as cycle 2.
+- Additional buys while a cycle still has shares are written to its active tab. A partial sale remains in the same tab.
+- When a recorded sale brings the cycle's remaining quantity to exactly zero, that cycle tab is hidden, never deleted. A later buy creates the next numbered cycle. Historical tabs and their contents remain intact.
+- A sale larger than the shares held in the active cycle is rejected. A tab is not hidden if the sale write fails.
+- New ticker tabs are cloned from the PC1 template; transaction rows are cleared while formatting and row formulas are retained. Existing tabs are reused where appropriate; old cycle tabs are not overwritten.
 - Cash dividends are written to column G with the note `ct bằng tiền`.
 - Bonus shares are written as zero-cost buy quantity with the note `CP thưởng`.
 - Deposits and withdrawals dated 10/04/2026 or later go to the `Dash board` tab, in the transaction area beginning at row 9. Older cash events are excluded.
 - The first sync records IDs for events already in the app as a baseline and does not append those old events. Later syncs append only new IDs. A hidden `_AppSync` tab persists IDs and pending row targets so retrying a partially completed write does not duplicate it.
-- When a sell event leaves exactly zero shares in the active cycle, that tab is hidden (never deleted). A later buy creates the next version, e.g. `SSI.V3`. Additional buys while shares remain go to the active tab.
-- New ticker tabs are cloned from the PC1 template; existing formulas and formatting are retained, transaction rows are cleared, and historical tabs are never overwritten. Summary formulas are user-owned and are not rewritten automatically.
+- Summary formulas are user-owned and are not rewritten automatically.
+
+## Required cycle test
+
+Before deploying to a live workbook, test this sequence on a separate copy: buy → buy more → sell partially → sell all (old tab becomes hidden) → buy again (new `.V2` tab) → buy more in `.V2`. Also verify overselling is rejected and a failed write does not hide the active tab.
