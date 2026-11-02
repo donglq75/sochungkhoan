@@ -173,6 +173,10 @@ function resolveActiveStockSheet_(ss, ticker) {
   matches.sort((a,b) => b.version-a.version);
   const active = matches.find(x => !x.sh.isSheetHidden());
   if (active) return active.sh;
+  if (matches.length && lastDataRow_(matches[0].sh,4,[1,2,3,5,6,7,9]) < 4) {
+    matches[0].sh.showSheet();
+    return matches[0].sh;
+  }
   const nextVersion = matches.length ? matches[0].version + 1 : 1;
   const name = nextVersion === 1 ? ticker : ticker + '.V' + nextVersion;
   const template = ss.getSheetByName(STOCK_TEMPLATE);
