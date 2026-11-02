@@ -98,9 +98,17 @@ function syncSheets(){
 function syncDone(raw){let r;try{r=JSON.parse(raw)}catch(e){r={ok:false,message:'Phản hồi máy chủ không hợp lệ: '+raw}}
  const el=$('#gsmsg');if(!el)return;
  const errors=r.errors||[];
- if(r.ok&&r.baseline&&S.cfg.gsBaselineRequested&&!errors.length){S.cfg.gsBaselineDone=true;delete S.cfg.gsBaselineRequested;save()}
+ const baselineWasRequested=!!S.cfg.gsBaselineRequested;
+ const baselineSafe=r.ok&&r.baseline&&Number(r.added||0)===0&&!errors.length;
+ if(baselineWasRequested&&baselineSafe){S.cfg.gsBaselineDone=true;delete S.cfg.gsBaselineRequested;save()}
  const target=$('#gsmsg')||el;
- target.textContent=r.ok?((r.baseline?'Mốc ban đầu đã lưu; dữ liệu cũ không được ghi thêm. ':'')+'Đồng bộ xong: thêm '+(r.added||0)+', đã có '+(r.skipped||0)+', lỗi '+errors.length+'. '+errors.join(' | ')):(r.message||'Đồng bộ thất bại.');
+ if(baselineWasRequested&&r.ok&&r.baseline&&Number(r.added||0)>0){
+  target.textContent='CẢNH BÁO: Máy chủ đã ghi '+r.added+' dòng trong lúc tạo mốc ban đầu. Dừng đồng bộ và kiểm tra Apps Script đang triển khai; không bấm đồng bộ lại.';
+ }else if(baselineWasRequested&&!baselineSafe){
+  target.textContent='Chưa tạo được mốc ban đầu an toàn. '+(r.message||errors.join(' | ')||'Phản hồi máy chủ không đúng chế độ baseline.')+' Hãy dừng đồng bộ để kiểm tra cấu hình.';
+ }else{
+  target.textContent=r.ok?((r.baseline?'Mốc ban đầu đã lưu; dữ liệu cũ không được ghi thêm. ':'')+'Đồng bộ xong: thêm '+(r.added||0)+', đã có '+(r.skipped||0)+', lỗi '+errors.length+'. '+errors.join(' | ')):(r.message||'Đồng bộ thất bại.');
+ }
 }
 function render(){const L=calc(),tin=S.dep.filter(x=>x.t=='in').reduce((a,x)=>a+x.a,0),tout=S.dep.filter(x=>x.t=='out').reduce((a,x)=>a+x.a,0),pl=L.reduce((a,o)=>a+o.pl,0);
  $('#big').innerHTML=`<span class="${cl(pl)}">${sg(pl)}</span><small class="${cl(pl)}">${tin?pc(pl/tin):''}</small>`;
