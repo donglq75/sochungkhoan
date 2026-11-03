@@ -127,4 +127,19 @@ assert.ok(book.getSheetByName('DGC.V2'),'repurchase must create DGC.V2');
 assert.equal(book.getSheetByName('DGC.V2').getRange(4,2).getValues()[0][0],10);
 assert.equal(book.getSheetByName('DGC').isSheetHidden(),true);
 
+// Regression: a closed historical tab must not be reused merely because it
+// has become visible again (for example, after a manual visibility change).
+r=post({events:[{id:'fpt-buy-1',kind:'buy',ticker:'FPT',date:'2026-11-02',qty:100,price:80}]});
+assert.equal(r.added,1);
+assert.ok(book.getSheetByName('FPT'));
+r=post({events:[{id:'fpt-sell-all',kind:'sell',ticker:'FPT',date:'2026-11-02',qty:100,price:81}]});
+assert.equal(r.added,1);
+assert.equal(book.getSheetByName('FPT').isSheetHidden(),true);
+book.getSheetByName('FPT').showSheet(); // simulate an old zero-balance tab being visible
+r=post({events:[{id:'fpt-buy-again',kind:'buy',ticker:'FPT',date:'2026-11-03',qty:50,price:82}]});
+assert.equal(r.added,1);
+assert.ok(book.getSheetByName('FPT.V2'),'visible zero-balance history must not be reused');
+assert.equal(book.getSheetByName('FPT.V2').getRange(4,2).getValues()[0][0],50);
+assert.equal(book.getSheetByName('FPT').getRange(4,2).getValues()[0][0],100,'old cycle history must remain unchanged');
+
 console.log('Apps Script sync tests passed (baseline, retries, multi-ticker cycles, hide-on-zero, repurchase versioning, oversell guard, cash cutoff, formula preservation).');
