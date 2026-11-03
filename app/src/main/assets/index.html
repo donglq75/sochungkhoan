@@ -101,6 +101,7 @@ function syncSheets(){
  Android.sheetsSync(S.cfg.gsUrl,JSON.stringify({token:S.cfg.gsToken,events,baseline,version:2}));
 }
 function syncDone(raw){let r;try{r=JSON.parse(raw)}catch(e){r={ok:false,message:'Phản hồi máy chủ không hợp lệ: '+raw}}
+ if(r.priceUpdate){const pe=r.priceErrors||[];pxm+=(r.ok?' Đã ghi '+(r.priceUpdated||0)+' giá vào F3 trên Google Sheets.':' Không ghi được giá vào Google Sheets.')+(pe.length?' Lỗi: '+pe.join(' | '):'');render();return}
  const el=$('#gsmsg');if(!el)return;
  const errors=r.errors||[];
  const baselineWasRequested=!!S.cfg.gsBaselineRequested;
