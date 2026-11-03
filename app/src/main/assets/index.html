@@ -80,7 +80,12 @@ function delRate(i){if(S.cfg.h.length>1&&confirm('Xóa mức này?')){S.cfg.h.sp
 function addTr(e){e.preventDefault();const x=e.target,s=x.s.value,k=normalizeTicker(x.k.value),q=numd(x.q.value),p=numd(x.p.value);
  if(!/^[A-Z0-9]{3,5}$/.test(k))return alert('Mã chứng khoán phải gồm 3–5 chữ/số.');
  if(!(p>0||s=='bonus')||(s!='div'&&!(q>0)))return alert('Nhập đủ mã, số lượng và giá');
- const id=newEventId(),d=x.d.value;S.tr.push(s=='div'?{id,d,k,s:'div',q:0,p}:s=='bonus'?{id,d,k,s:'buy',q,p:0,n:'CP thưởng'}:{id,d,k,s,q,p});save()}
+ const d=x.d.value;
+ if(s=='sell'){
+  const held=S.tr.filter(t=>t.k==k&&String(t.d||'')<=d).reduce((n,t)=>n+(t.s=='buy'?+t.q:t.s=='sell'?-+t.q:0),0);
+  if(q>held)return alert('Không thể lưu lệnh bán '+f(q)+' cp '+k+'. Số lượng hiện có đến ngày '+dm(d)+' chỉ là '+f(held)+' cp. Vui lòng kiểm tra lại số lượng bán.');
+ }
+ const id=newEventId();S.tr.push(s=='div'?{id,d,k,s:'div',q:0,p}:s=='bonus'?{id,d,k,s:'buy',q,p:0,n:'CP thưởng'}:{id,d,k,s,q,p});save()}
 function addDp(e){e.preventDefault();const x=e.target,a=num(x.a.value),d=x.d.value;if(d<CASH_START_DATE)return alert('Chỉ ghi nhận nạp/rút từ ngày 10/04/2026.');if(!(a>0))return alert('Nhập số tiền');S.dep.push({id:newEventId(),d,t:x.t.value,a});save()}
 function del(w,i){if(confirm('Xóa dòng này?')){S[w].splice(i,1);save()}}
 function saveGs(){S.cfg??={};S.cfg.gsUrl=$('#gsurl').value.trim();S.cfg.gsToken=$('#gstoken').value.trim();save();$('#gsmsg').textContent='Đã lưu cấu hình trên điện thoại.'}
