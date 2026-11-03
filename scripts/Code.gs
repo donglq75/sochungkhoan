@@ -171,7 +171,10 @@ function sheetVersion_(name, ticker) {
 function resolveActiveStockSheet_(ss, ticker) {
   const matches = ss.getSheets().map(sh => ({sh,version:sheetVersion_(sh.getName(),ticker)})).filter(x => x.version > 0);
   matches.sort((a,b) => b.version-a.version);
-  const active = matches.find(x => !x.sh.isSheetHidden());
+  // A visible tab is not necessarily an open cycle: visibility can be changed
+  // manually or restored by Sheets. Reuse only a visible tab that still holds
+  // shares. A zero-balance tab is historical even if it is currently visible.
+  const active = matches.find(x => !x.sh.isSheetHidden() && remainingShares_(x.sh) > 0);
   if (active) return active.sh;
   if (matches.length && lastDataRow_(matches[0].sh,4,[1,2,3,5,6,7,9]) < 4) {
     matches[0].sh.showSheet();
