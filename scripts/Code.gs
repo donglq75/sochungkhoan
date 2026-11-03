@@ -15,6 +15,7 @@ function doPost(e) {
     const known = readKnownEvents_(log), reservedRows = new Map();
     known.forEach(v => { if (v.status === 'pending' && v.sheet) reservedRows.set(v.sheet, Math.max(reservedRows.get(v.sheet) || 0, v.row || 0)); });
     const events = Array.isArray(payload.events) ? payload.events : [];
+    const quotes = Array.isArray(payload.quotes) ? payload.quotes : [];
     const baseline = payload.baseline === true;
     let added = 0, skipped = 0;
     const errors = [];
@@ -64,7 +65,26 @@ function doPost(e) {
         errors.push((ev && ev.ticker ? ev.ticker + ': ' : '') + (err.message || String(err)));
       }
     });
-    return json_({ok:true, baseline:baseline, added:added, skipped:skipped, errors:errors});
+    let priceUpdated = 0;
+    const priceErrors = [];
+    quotes.forEach(q => {
+      try {
+        const ticker = sheetTicker_(q && q.ticker);
+        const price = Number(q && q.price || 0);
+        if (!(price > 0) || !isFinite(price)) throw new Error('Giá không hợp lệ');
+        const matches = ss.getSheets().map(sh => ({sh, version:sheetVersion_(sh.getName(), ticker)}))
+          .filter(x => x.version > 0)
+          .sort((a,b) => b.version-a.version);
+        const active = matches.find(x => !x.sh.isSheetHidden() && remainingShares_(x.sh) > 0);
+        if (!active) throw new Error('Không tìm thấy chu kỳ đang nắm giữ ' + ticker);
+        active.sh.getRange('F3').setValue(price);
+        priceUpdated++;
+      } catch (err) {
+        priceErrors.push((q && q.ticker ? q.ticker + ': ' : '') + (err.message || String(err)));
+      }
+    });
+    return json_({ok:true, baseline:baseline, added:added, skipped:skipped, errors:errors,
+      priceUpdate:payload.priceUpdate === true, priceUpdated:priceUpdated, priceErrors:priceErrors});
   } catch (err) {
     return json_({ok:false, message:err.message || String(err)});
   } finally {
