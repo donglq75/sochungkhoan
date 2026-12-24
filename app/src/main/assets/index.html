@@ -98,18 +98,18 @@ function retroactiveFeesSheets(){
  Android.sheetsSync(S.cfg.gsUrl,JSON.stringify({token:S.cfg.gsToken,retroactiveFees:true,feeRate:0.2,sellTax:0.1}));
 }
 function vpsInbox(){if(!window.Android||!Android.getVpsNotifications)return [];try{return JSON.parse(Android.getVpsNotifications()||'[]')}catch(e){return []}}
-function vpsNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d')}
+function vpsNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 function parseVpsTrade(x){
- const raw=(x.title||'')+'\\n'+(x.text||''),n=vpsNorm(raw),side=n.includes('ban')?'sell':n.includes('mua')?'buy':'';
- let tm=raw.match(/(?:mã\\s*(?:ck|chứng khoán)?|ma\\s*(?:ck|chung khoan)?|ticker)\\s*[:：-]?\\s*([A-Z]{3,5})/i);
- if(!tm)tm=raw.match(/(?:mua|bán|ban)\\s+([A-Z]{3,5})/i);
- const qm=n.match(/(?:khoi luong|so luong|kl)(?:\\s*(?:khop|thuc hien))?\\s*[:：=]?\\s*([\\d.,]+)/i)||n.match(/([\\d.,]+)\\s*(?:cp|co phieu)/i);
- const pm=n.match(/(?:gia khop|gia thuc hien|don gia|gia)\\s*[:：=]?\\s*([\\d.,]+)/i);
+ const raw=(x.title||'')+'\n'+(x.text||''),n=vpsNorm(raw),side=n.includes('ban')?'sell':n.includes('mua')?'buy':'';
+ let tm=raw.match(/(?:mã\s*(?:ck|chứng khoán)?|ma\s*(?:ck|chung khoan)?|ticker)\s*[:：-]?\s*([A-Z]{3,5})/i);
+ if(!tm)tm=raw.match(/(?:mua|bán|ban)\s+([A-Z]{3,5})/i);
+ const qm=n.match(/(?:khoi luong|so luong|kl)(?:\s*(?:khop|thuc hien))?\s*[:：=]?\s*([\d.,]+)/i)||n.match(/([\d.,]+)\s*(?:cp|co phieu)/i);
+ const pm=n.match(/(?:gia khop|gia thuc hien|don gia|gia)\s*[:：=]?\s*([\d.,]+)/i);
  const qty=qm?Number(qm[1].replace(/[.,]/g,'')):0;let price=pm?numd(pm[1]):0;if(price>1000)price/=1000;
  const d=new Date(Number(x.postedAt)||Date.now()),date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  return {side,ticker:tm?tm[1].toUpperCase():'',qty,price,date,ready:!!(side&&tm&&qty>0&&price>0)};
 }
-function useVpsTradeDraft(i){const a=vpsInbox(),x=a[i];if(!x)return;const p=parseVpsTrade(x);tradeDraft={...p,notificationId:x.id,raw:(x.title||'')+'\\n'+(x.text||'')};tab='tr';render()}
+function useVpsTradeDraft(i){const a=vpsInbox(),x=a[i];if(!x)return;const p=parseVpsTrade(x);tradeDraft={...p,notificationId:x.id,raw:(x.title||'')+'\n'+(x.text||'')};tab='tr';render()}
 function dismissVpsTrade(i){const x=vpsInbox()[i];if(x&&window.Android&&Android.dismissVpsNotification)Android.dismissVpsNotification(x.id);render()}
 function vpsInboxPanel(){
  const a=vpsInbox(),access=window.Android&&Android.hasVpsNotificationAccess?Android.hasVpsNotificationAccess():false;
