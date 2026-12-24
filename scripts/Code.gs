@@ -105,9 +105,10 @@ function doGet() {
   return json_({ok:true, message:'SoChungKhoan sync endpoint is ready.'});
 }
 
-// Recalculate historical stock transaction formulas in-place. Gross transaction
-// quantities/prices and dividend amounts remain untouched; D/G become net cash
-// values so existing portfolio and P/L summary formulas recalculate automatically.
+// Recalculate historical P/L formulas in-place. Keep D/G gross values intact:
+// G2/E2 is also used by the workbook as average execution price. Fees and tax
+// are deducted only in H (P/L), leaving quantities, prices, dividends and
+// gross turnover formulas unchanged.
 function applyRetroactiveVpsFees_(ss, feeRate, sellTax) {
   let sheetsUpdated = 0, buyRows = 0, sellRows = 0;
   ss.getSheets().forEach(sh => {
@@ -120,13 +121,14 @@ function applyRetroactiveVpsFees_(ss, feeRate, sellTax) {
       const v = sh.getRange(row,1,1,9).getValues()[0];
       const qtyBuy = Number(v[1] || 0), priceBuy = Number(v[2] || 0);
       const qtySell = Number(v[4] || 0), priceSell = Number(v[5] || 0);
-      if (qtyBuy > 0 && priceBuy >= 0) {
-        sh.getRange(row,4).setFormula('=B'+row+'*C'+row+'*(1+'+feeRate+'%)');
-        buyRows++; changed = true;
-      }
+      if (qtyBuy > 0 && priceBuy >= 0) buyRows++;
       if (qtySell > 0 && priceSell > 0) {
-        sh.getRange(row,7).setFormula('=E'+row+'*F'+row+'*(1-'+feeRate+'%-'+sellTax+'%)');
-        sh.getRange(row,8).setFormula('=((SUM($B$4:B'+row+')-SUM($E$4:E'+row+'))*F'+row+'+SUM($G$4:G'+row+')-SUM($D$4:D'+row+'))*1000');
+        sh.getRange(row,8).setFormula(
+          '=((SUM($B$4:B'+row+')-SUM($E$4:E'+row+'))*F'+row+
+          '+SUM($G$4:G'+row+')-SUM($D$4:D'+row+')'+
+          '-SUMPRODUCT($B$4:B'+row+',$C$4:C'+row+')*'+feeRate+'%'+
+          '-SUMPRODUCT($E$4:E'+row+',$F$4:F'+row+')*'+(feeRate+sellTax)+'%)*1000'
+        );
         sellRows++; changed = true;
       }
     }
