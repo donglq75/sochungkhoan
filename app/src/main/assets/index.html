@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f1f4f0"><link rel="icon" href="icon-192.png"><title>Sổ chứng khoán</title>
 <style>
 :root{color-scheme:light dark;--bg:#f1f4f0;--cd:#fff;--ink:#1b2723;--mu:#68766f;--ln:#dce3dd;--ac:#0f6b5c;--up:#12785a;--dn:#b3342b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111816;--cd:#1a2420;--ink:#e6efe9;--mu:#8fa098;--ln:#2a3731;--ac:#46c2a8;--up:#4fd0a0;--dn:#f0877c}}
+:root[data-theme=dark]{--bg:#111816;--cd:#1a2420;--ink:#e6efe9;--mu:#8fa098;--ln:#2a3731;--ac:#46c2a8;--up:#4fd0a0;--dn:#f0877c}
 :root[data-theme=dark]{--bg:#111816;--cd:#1a2420;--ink:#e6efe9;--mu:#8fa098;--ln:#2a3731;--ac:#46c2a8;--up:#4fd0a0;--dn:#f0877c}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
 main{max-width:560px;margin:auto;padding:20px 16px 40px}.lb{color:var(--mu);font-size:13px;margin:0}
@@ -18,12 +18,15 @@ button.go{background:var(--ac);color:#fff;border:0;font-weight:700}details summa
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </style><script>
 (function(){
- const mq=window.matchMedia('(prefers-color-scheme: dark)');
  const meta=document.querySelector('meta[name="theme-color"]');
- function syncSystemTheme(){if(meta)meta.setAttribute('content',mq.matches?'#111816':'#f1f4f0')}
- syncSystemTheme();
- if(mq.addEventListener)mq.addEventListener('change',syncSystemTheme);
- else if(mq.addListener)mq.addListener(syncSystemTheme);
+ function applySystemTheme(mode){
+  const dark=mode==='dark';
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  if(meta)meta.setAttribute('content',dark?'#111816':'#f1f4f0');
+ }
+ window.applySystemTheme=applySystemTheme;
+ try{if(window.Android&&Android.systemTheme)applySystemTheme(Android.systemTheme());}
+ catch(e){applySystemTheme('light');}
 })();
 </script></head><body><main>
 <p class="lb">Lãi/lỗ theo cách tính của bạn</p><div id="big"></div><div id="daypl" class="daily"></div><div id="sub"></div>
