@@ -11,6 +11,15 @@ function doPost(e) {
     if (!SYNC_TOKEN || SYNC_TOKEN.indexOf('CHANGE_ME') === 0 || payload.token !== SYNC_TOKEN)
       return json_({ok:false, message:'Mã bảo mật không đúng hoặc chưa được cấu hình.'});
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (payload.retroactiveFees === true) {
+      const feeRate = Number(payload.feeRate);
+      const sellTax = Number(payload.sellTax);
+      if (feeRate !== 0.2 || sellTax !== 0.1)
+        throw new Error('Mức phí/thuế không hợp lệ; chỉ chấp nhận cấu hình VPS Online 0,20% + 0,10%.');
+      const result = applyRetroactiveVpsFees_(ss, feeRate, sellTax);
+      return json_({ok:true, retroactiveFees:true, sheetsUpdated:result.sheetsUpdated,
+        buyRows:result.buyRows, sellRows:result.sellRows});
+    }
     const log = getLog_(ss);
     const known = readKnownEvents_(log), reservedRows = new Map();
     known.forEach(v => { if (v.status === 'pending' && v.sheet) reservedRows.set(v.sheet, Math.max(reservedRows.get(v.sheet) || 0, v.row || 0)); });
@@ -94,6 +103,36 @@ function doPost(e) {
 
 function doGet() {
   return json_({ok:true, message:'SoChungKhoan sync endpoint is ready.'});
+}
+
+// Recalculate historical stock transaction formulas in-place. Gross transaction
+// quantities/prices and dividend amounts remain untouched; D/G become net cash
+// values so existing portfolio and P/L summary formulas recalculate automatically.
+function applyRetroactiveVpsFees_(ss, feeRate, sellTax) {
+  let sheetsUpdated = 0, buyRows = 0, sellRows = 0;
+  ss.getSheets().forEach(sh => {
+    const normalized = sh.getName().toUpperCase().replace(/\\s+/g,'');
+    if (!/^[A-Z0-9]{3,5}(?:\\.V\\d+)?$/.test(normalized)) return;
+    const last = lastDataRow_(sh,4,[1,2,3,5,6,7,9]);
+    if (last < 4) return;
+    let changed = false;
+    for (let row=4; row<=last; row++) {
+      const v = sh.getRange(row,1,1,9).getValues()[0];
+      const qtyBuy = Number(v[1] || 0), priceBuy = Number(v[2] || 0);
+      const qtySell = Number(v[4] || 0), priceSell = Number(v[5] || 0);
+      if (qtyBuy > 0 && priceBuy >= 0) {
+        sh.getRange(row,4).setFormula('=B'+row+'*C'+row+'*(1+'+feeRate+'%)');
+        buyRows++; changed = true;
+      }
+      if (qtySell > 0 && priceSell > 0) {
+        sh.getRange(row,7).setFormula('=E'+row+'*F'+row+'*(1-'+feeRate+'%-'+sellTax+'%)');
+        sh.getRange(row,8).setFormula('=((SUM($B$4:B'+row+')-SUM($E$4:E'+row+'))*F'+row+'+SUM($G$4:G'+row+')-SUM($D$4:D'+row+'))*1000');
+        sellRows++; changed = true;
+      }
+    }
+    if (changed) sheetsUpdated++;
+  });
+  return {sheetsUpdated,buyRows,sellRows};
 }
 
 function getLog_(ss) {
