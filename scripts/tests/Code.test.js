@@ -57,7 +57,7 @@ assert.equal(context.nextDataRow_(prefilled,4,[1,2,3,5,6,7,9],new Map(),'prefill
   'constant cash dividend in column G must count as entered data');
 function post(payload){return JSON.parse(context.doPost({postData:{contents:JSON.stringify({token:'TEST_TOKEN',...payload})}}).text);}
 
-let // Retroactive VPS fee/tax update must change historical buy/sell formulas,
+// Retroactive VPS fee/tax update must change historical buy/sell formulas,
 // while preserving dividend cash entries and transaction quantities/prices.
 const feeSheet = new Sheet('FEE');
 book.sheets.set('FEE',feeSheet);
