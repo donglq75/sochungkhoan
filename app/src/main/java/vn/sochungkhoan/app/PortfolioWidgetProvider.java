@@ -64,6 +64,8 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.portfolio_widget);
         int color = textColor(context);
         views.setTextColor(R.id.widget_content, color);
+        float textSize = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("text_size", 12.5f);
+        views.setTextViewTextSize(R.id.widget_content, android.util.TypedValue.COMPLEX_UNIT_SP, textSize);
 
         Intent launch = new Intent(context, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -85,17 +87,15 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                     double avg = o.optDouble("avg", 0);
                     double px = o.optDouble("px", 0);
                     double pl = o.optDouble("pl", 0);
-                    double pct = o.optDouble("pct", 0) * 100.0;
+
                     if (i > 0) body.append("\\n");
                     body.append(ticker)
-                        .append("  ·  SL ").append(money(qty))
-                        .append("  ·  Giá vốn ").append(price(avg))
-                        .append("  ·  Hiện tại ").append(price(px))
-                        .append("  ·  ");
+                        .append("  ·  ").append(money(qty))
+                        .append("  ·  ").append(price(avg))
+                        .append(" - ").append(price(px))
+                        .append(" - ");
                     int plStart = body.length();
-                    body.append(pl > 0 ? "+" : "").append(money(pl))
-                        .append(" (").append(String.format(Locale.US, "%+.2f", pct).replace('.', ','))
-                        .append("%)");
+                    body.append(pl > 0 ? "+" : "").append(money(pl));
                     int plEnd = body.length();
                     int plColor = pl > 0 ? Color.rgb(22, 132, 82)
                         : (pl < 0 ? Color.rgb(211, 55, 48) : color);
