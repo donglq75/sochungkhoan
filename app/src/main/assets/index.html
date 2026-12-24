@@ -52,7 +52,7 @@ function widgetPayload(){
   k:o.k,q:o.h,avg:o.avg,px:o.px,pl:o.pl,pct:o.pct
  })));
 }
-\nfunction dailyPL(){
+function dailyPL(){
  const d=today(), all=[...new Set(S.tr.map(t=>t.k))], missing=[], bonus=[];
  let total=0;
  for(const k of all){
