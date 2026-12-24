@@ -61,13 +61,10 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
     private static void updateOne(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.portfolio_widget);
         int color = textColor(context);
-        views.setTextColor(R.id.widget_title, color);
-        views.setTextColor(R.id.widget_hint, color);
         views.setTextColor(R.id.widget_content, color);
-        views.setTextViewText(R.id.widget_title, "SỔ CHỨNG KHOÁN");
-        views.setTextViewText(R.id.widget_hint, "Mã · Số lượng     Giá vốn / Giá hiện tại     Lãi/lỗ");
 
         Intent launch = new Intent(context, MainActivity.class);
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(context, 0, launch,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_root, pi);
