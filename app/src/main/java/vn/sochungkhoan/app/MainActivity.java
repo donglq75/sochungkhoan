@@ -109,6 +109,27 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
+            public String getVpsNotifications() {
+                return getSharedPreferences(VpsNotificationListener.PREFS, MODE_PRIVATE).getString(VpsNotificationListener.QUEUE, "[]");
+            }
+            @JavascriptInterface
+            public boolean hasVpsNotificationAccess() {
+                String enabled = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+                return enabled != null && enabled.contains(getPackageName() + "/" + VpsNotificationListener.class.getName());
+            }
+            @JavascriptInterface
+            public void openVpsNotificationSettings() {
+                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (Exception e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
+            }
+            @JavascriptInterface
+            public void dismissVpsNotification(String id) {
+                android.content.SharedPreferences p = getSharedPreferences(VpsNotificationListener.PREFS, MODE_PRIVATE);
+                try { JSONArray a = new JSONArray(p.getString(VpsNotificationListener.QUEUE, "[]")); JSONArray out = new JSONArray();
+                    for (int i=0;i<a.length();i++) { JSONObject item=a.optJSONObject(i); if(item!=null && !id.equals(item.optString("id"))) out.put(item); }
+                    p.edit().putString(VpsNotificationListener.QUEUE,out.toString()).apply();
+                } catch (Exception ignored) { }
+            }
+            @JavascriptInterface
             public void sheetsSync(final String endpoint, final String payload) {
                 new Thread(() -> {
                     String response;
