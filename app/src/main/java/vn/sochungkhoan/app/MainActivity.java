@@ -74,6 +74,20 @@ public class MainActivity extends Activity {
             public void widgetData(final String json) {
                 runOnUiThread(() -> PortfolioWidgetProvider.saveDataAndRefresh(MainActivity.this, json));
             }
+
+            @JavascriptInterface
+            public float widgetFontSize() {
+                return getSharedPreferences("portfolio_widget", MODE_PRIVATE).getFloat("text_size", 12.5f);
+            }
+
+            @JavascriptInterface
+            public void setWidgetFontSize(final float size) {
+                final float safe = Math.max(9f, Math.min(20f, size));
+                runOnUiThread(() -> {
+                    getSharedPreferences("portfolio_widget", MODE_PRIVATE).edit().putFloat("text_size", safe).apply();
+                    PortfolioWidgetProvider.updateAll(MainActivity.this);
+                });
+            }
             @JavascriptInterface
             public void save(String json) {
                 pending = json;
