@@ -1,6 +1,6 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f6b5c"><link rel="icon" href="icon-192.png"><title>Sổ chứng khoán</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f1f4f0"><link rel="icon" href="icon-192.png"><title>Sổ chứng khoán</title>
 <style>
-:root{--bg:#f1f4f0;--cd:#fff;--ink:#1b2723;--mu:#68766f;--ln:#dce3dd;--ac:#0f6b5c;--up:#12785a;--dn:#b3342b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light dark;--bg:#f1f4f0;--cd:#fff;--ink:#1b2723;--mu:#68766f;--ln:#dce3dd;--ac:#0f6b5c;--up:#12785a;--dn:#b3342b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111816;--cd:#1a2420;--ink:#e6efe9;--mu:#8fa098;--ln:#2a3731;--ac:#46c2a8;--up:#4fd0a0;--dn:#f0877c}}
 :root[data-theme=dark]{--bg:#111816;--cd:#1a2420;--ink:#e6efe9;--mu:#8fa098;--ln:#2a3731;--ac:#46c2a8;--up:#4fd0a0;--dn:#f0877c}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
@@ -16,7 +16,16 @@ input,select,button.go{font:inherit;padding:9px;border:1px solid var(--ln);borde
 button.go{background:var(--ac);color:#fff;border:0;font-weight:700}details summary{cursor:pointer;font-weight:600;color:var(--ac);padding:6px 0}
 .li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}.li button{background:none;border:0;color:var(--mu);font-size:18px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-</style></head><body><main>
+</style><script>
+(function(){
+ const mq=window.matchMedia('(prefers-color-scheme: dark)');
+ const meta=document.querySelector('meta[name="theme-color"]');
+ function syncSystemTheme(){if(meta)meta.setAttribute('content',mq.matches?'#111816':'#f1f4f0')}
+ syncSystemTheme();
+ if(mq.addEventListener)mq.addEventListener('change',syncSystemTheme);
+ else if(mq.addListener)mq.addListener(syncSystemTheme);
+})();
+</script></head><body><main>
 <p class="lb">Lãi/lỗ theo cách tính của bạn</p><div id="big"></div><div id="daypl" class="daily"></div><div id="sub"></div>
 <nav id="tabs"></nav><section id="v"></section></main>
 <script>
