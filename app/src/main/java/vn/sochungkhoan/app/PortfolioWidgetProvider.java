@@ -8,6 +8,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.text.SpannableStringBuilder;
+import android.text.style.ForegroundColorSpan;
 import android.app.WallpaperColors;
 import android.os.Build;
 import android.widget.RemoteViews;
@@ -70,7 +72,7 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_root, pi);
 
         String data = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DATA, "[]");
-        StringBuilder body = new StringBuilder();
+        SpannableStringBuilder body = new SpannableStringBuilder();
         try {
             JSONArray rows = new JSONArray(data);
             if (rows.length() == 0) {
@@ -84,19 +86,27 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                     double px = o.optDouble("px", 0);
                     double pl = o.optDouble("pl", 0);
                     double pct = o.optDouble("pct", 0) * 100.0;
-                    if (i > 0) body.append("\n");
-                    body.append(ticker).append(" · ").append(money(qty)).append(" cp")
-                        .append("     ").append(price(avg)).append(" / ").append(price(px))
-                        .append("\n");
+                    if (i > 0) body.append("\\n");
+                    body.append(ticker)
+                        .append("  ·  SL ").append(money(qty))
+                        .append("  ·  Giá vốn ").append(price(avg))
+                        .append("  ·  Hiện tại ").append(price(px))
+                        .append("  ·  ");
+                    int plStart = body.length();
                     body.append(pl > 0 ? "+" : "").append(money(pl))
                         .append(" (").append(String.format(Locale.US, "%+.2f", pct).replace('.', ','))
                         .append("%)");
+                    int plEnd = body.length();
+                    int plColor = pl > 0 ? Color.rgb(22, 132, 82)
+                        : (pl < 0 ? Color.rgb(211, 55, 48) : color);
+                    body.setSpan(new ForegroundColorSpan(plColor), plStart, plEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
         } catch (Exception e) {
-            body = new StringBuilder("Không đọc được dữ liệu danh mục");
+            body = new SpannableStringBuilder("Không đọc được dữ liệu danh mục");
         }
-        views.setTextViewText(R.id.widget_content, body.toString());
+        views.setTextViewText(R.id.widget_content, body);
         manager.updateAppWidget(id, views);
     }
 }
