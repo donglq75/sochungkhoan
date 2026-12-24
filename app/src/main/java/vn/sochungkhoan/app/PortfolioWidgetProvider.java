@@ -88,7 +88,7 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                     double px = o.optDouble("px", 0);
                     double pl = o.optDouble("pl", 0);
 
-                    if (i > 0) body.append("\\n");
+                    if (i > 0) body.append("\n");
                     body.append(ticker)
                         .append("  ·  ").append(money(qty))
                         .append("  ·  ").append(price(avg))
