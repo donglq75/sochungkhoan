@@ -69,6 +69,11 @@ public class MainActivity extends Activity {
                     & Configuration.UI_MODE_NIGHT_MASK;
                 return nightMode == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
             }
+
+            @JavascriptInterface
+            public void widgetData(final String json) {
+                runOnUiThread(() -> PortfolioWidgetProvider.saveDataAndRefresh(MainActivity.this, json));
+            }
             @JavascriptInterface
             public void save(String json) {
                 pending = json;
