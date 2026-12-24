@@ -111,8 +111,8 @@ function doGet() {
 function applyRetroactiveVpsFees_(ss, feeRate, sellTax) {
   let sheetsUpdated = 0, buyRows = 0, sellRows = 0;
   ss.getSheets().forEach(sh => {
-    const normalized = sh.getName().toUpperCase().replace(/\\s+/g,'');
-    if (!/^[A-Z0-9]{3,5}(?:\\.V\\d+)?$/.test(normalized)) return;
+    const normalized = sh.getName().toUpperCase().replace(/\s+/g,'');
+    if (!/^[A-Z0-9]{3,5}(?:\.V\d+)?$/.test(normalized)) return;
     const last = lastDataRow_(sh,4,[1,2,3,5,6,7,9]);
     if (last < 4) return;
     let changed = false;
