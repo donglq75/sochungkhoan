@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
             }
             @JavascriptInterface
             public void openVpsNotificationSettings() {
-                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (Exception e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); }
+                runOnUiThread(() -> { try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (Exception e) { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } });
             }
             @JavascriptInterface
             public void dismissVpsNotification(String id) {
