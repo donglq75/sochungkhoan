@@ -165,5 +165,5 @@ if(tab=='gs')h=`<p class="mu">Đồng bộ các giao dịch và nạp/rút sang 
  $('#v').innerHTML=h;}
 try{const l=JSON.parse(localStorage.getItem('sk'));if(l&&l.tr)S=l}catch(e){}S.prevPx??={};S.dep=(S.dep||[]).filter(x=>String(x.d||'')>=CASH_START_DATE);S.tr=(S.tr||[]).map(t=>({...t,k:normalizeTicker(t.k)})).filter(t=>/^[A-Z0-9]{3,5}$/.test(t.k));S.cfg??={on:1,h:[{d:'',fee:0.2,tax:0.1}]};
 if(!S.cfg.vpsFeeRetro20261224){S.cfg.on=1;S.cfg.h=[{d:'',fee:0.2,tax:0.1}];S.cfg.vpsFeeRetro20261224=true;try{localStorage.setItem('sk',JSON.stringify(S))}catch(e){}}
-render();;
+render();try{if(window.Android&&Android.widgetData)Android.widgetData(widgetPayload())}catch(e){}
 </script></body></html>
