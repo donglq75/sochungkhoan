@@ -77,7 +77,7 @@ assert.equal(r.buyRows,1);
 assert.equal(r.sellRows,1);
 assert.equal(feeSheet.getRange(4,4).getFormula(),'','gross buy amount formula must not be replaced by a net amount');
 assert.equal(feeSheet.getRange(5,7).getValues()[0][0],'','gross sale amount must remain untouched');
-assert.equal(feeSheet.getRange(5,8).getFormula(),'=((SUM($B$4:B5)-SUM($E$4:E5))*F5+SUM($G$4:G5)-SUM($D$4:D5)-SUMPRODUCT($B$4:B5,$C$4:C5)*0.2%-SUMPRODUCT($E$4:E5,$F$4:F5)*0.30000000000000004%)*1000');
+assert.equal(feeSheet.getRange(5,8).getFormula(),'=((SUM($B$4:B5)-SUM($E$4:E5))*F5+SUM($G$4:G5)-SUM($D$4:D5)-SUMPRODUCT($B$4:B5,$C$4:C5)*0.2%-SUMPRODUCT($E$4:E5,$F$4:F5)*0.3%)*1000');
 assert.equal(feeSheet.getRange(6,7).getValues()[0][0],5,'cash dividend must not be overwritten');
 assert.equal(feeSheet.getRange(4,2).getValues()[0][0],100,'buy quantity must remain unchanged');
 assert.equal(feeSheet.getRange(5,6).getValues()[0][0],22,'sell price must remain unchanged');
