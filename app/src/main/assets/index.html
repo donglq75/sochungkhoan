@@ -46,7 +46,13 @@ function calc(){S.prevPx??={};S.cfg??={on:1};const c=S.cfg;c.h??=[{d:'',fee:c.fe
  if(t.s=='buy'){const v=t.q*t.p;o.bq+=t.q;o.bc+=v*(1+fb);o.fe+=v*fb}else if(t.s=='sell'){const v=t.q*t.p;o.sq+=t.q;o.sp+=v*(1-fb-tx);o.fe+=v*(fb+tx)}else o.sp+=t.p}
  return Object.values(m).map(o=>{o.h=o.bq-o.sq;o.px=+S.px[o.k]||0;o.ok=o.px>0||o.h<=0;o.pl=o.ok?(o.sp+o.h*o.px-o.bc)*1000:0;o.pct=o.bc?o.pl/1000/o.bc:0;o.avg=o.bq?o.bc/o.bq:0;return o})}
 
-function dailyPL(){
+
+function widgetPayload(){
+ return JSON.stringify(calc().filter(o=>o.h>0).map(o=>({
+  k:o.k,q:o.h,avg:o.avg,px:o.px,pl:o.pl,pct:o.pct
+ })));
+}
+\nfunction dailyPL(){
  const d=today(), all=[...new Set(S.tr.map(t=>t.k))], missing=[], bonus=[];
  let total=0;
  for(const k of all){
@@ -68,7 +74,7 @@ function dailyPL(){
  }
  return {value:total,missing,bonus,complete:!missing.length&&!bonus.length};
 }
-function save(){S.prevPx??={};S.cfg??={on:1,h:[{d:'',fee:0,tax:0.1}]};try{localStorage.setItem('sk',JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(()=>ref&&ref.set(S).catch(()=>{}),500);render()}
+function save(){S.prevPx??={};S.cfg??={on:1,h:[{d:'',fee:0,tax:0.1}]};try{localStorage.setItem('sk',JSON.stringify(S))}catch(e){}try{if(window.Android&&Android.widgetData)Android.widgetData(widgetPayload())}catch(e){}clearTimeout(tm);tm=setTimeout(()=>ref&&ref.set(S).catch(()=>{}),500);render()}
 const num=v=>parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0,numd=v=>parseFloat(String(v).replace(',','.'))||0;
 function setPx(k,v){S.px[k]=numd(v);S.pxAt=today();save()}
 function setCfg(k,v){S.cfg[k]=v?1:0;save()}
