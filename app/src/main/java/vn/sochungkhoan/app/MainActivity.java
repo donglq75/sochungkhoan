@@ -3,6 +3,7 @@ package vn.sochungkhoan.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
@@ -62,6 +63,12 @@ public class MainActivity extends Activity {
             }
         });
         w.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public String systemTheme() {
+                int nightMode = MainActivity.this.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK;
+                return nightMode == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
+            }
             @JavascriptInterface
             public void save(String json) {
                 pending = json;
@@ -161,6 +168,16 @@ public class MainActivity extends Activity {
             }
         }, "Android");
         w.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (w != null) {
+            int nightMode = newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            String theme = nightMode == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
+            w.evaluateJavascript("if(window.applySystemTheme)window.applySystemTheme('" + theme + "')", null);
+        }
     }
 
     String readText(InputStream in) throws Exception {
