@@ -15,6 +15,11 @@ public class VpsNotificationListener extends NotificationListenerService {
     public static final String QUEUE = "matched_trade_notifications";
     private static final String VPS_PACKAGE = "vn.com.vpbs.smartone";
 
+    @Override public void onListenerConnected() {
+        super.onListenerConnected();
+        try { StatusBarNotification[] active = getActiveNotifications(); if (active != null) for (StatusBarNotification item : active) onNotificationPosted(item); } catch (Exception ignored) { }
+    }
+
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null || !VPS_PACKAGE.equals(sbn.getPackageName())) return;
         Notification n = sbn.getNotification();
