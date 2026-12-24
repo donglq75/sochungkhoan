@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
@@ -34,6 +35,12 @@ public class MainActivity extends Activity {
         w = new WebView(this);
         setContentView(w);
         WebSettings s = w.getSettings();
+        // Let the page's prefers-color-scheme CSS follow Android's current
+        // light/dark setting. Prevent WebView's automatic darkening from
+        // overriding the page's explicitly defined light palette.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            s.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         w.setWebViewClient(new WebViewClient());
