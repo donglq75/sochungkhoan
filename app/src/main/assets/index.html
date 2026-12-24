@@ -63,7 +63,7 @@ function setCfg(k,v){S.cfg[k]=v?1:0;save()}
 function addRate(e){e.preventDefault();const x=e.target,h=S.cfg.h,d=x.d.value,n={d,fee:numd(x.fee.value),tax:numd(x.tax.value)},i=h.findIndex(y=>y.d==d);if(i>=0)h[i]=n;else h.push(n);h.sort((a,b)=>a.d<b.d?-1:1);save()}
 function bkOut(){const t=$('#bk');t.value=JSON.stringify(S);t.focus();t.select()}
 function bkIn(){try{const o=JSON.parse($('#bk').value);if(!o.tr||!o.dep)throw 0;if(confirm('Thay toàn bộ dữ liệu hiện tại bằng dữ liệu vừa dán?')){S=o;save()}}catch(e){alert('Dữ liệu không hợp lệ')}}
-let trk='',trt='',trs='dd',tradeDraft=null;
+let trk='',trt='',trs='dd';
 const kd=t=>t.s=='buy'&&(t.n||!t.p)?'bonus':t.s,val=t=>kd(t)=='bonus'?0:t.s=='div'?t.p:t.q*t.p;
 const NET_VALUE_FROM='2026-12-25';
 function tradeValueHtml(t){const gross=val(t);if(gross<=0)return '';if(String(t.d||'')<NET_VALUE_FROM)return `<b>${f(gross*1000)}</b>`;const[fb,tx]=rate(t.d),fee=(t.s=='buy'||t.s=='sell')?gross*fb:0,tax=t.s=='sell'?gross*tx:0,net=t.s=='buy'?gross+fee:t.s=='sell'?gross-fee-tax:gross;const details=t.s=='buy'?`Gốc ${f(gross*1000)} · Phí ${f(fee*1000)} · Tổng chi`:t.s=='sell'?`Gốc ${f(gross*1000)} · Phí ${f(fee*1000)} · Thuế ${f(tax*1000)} · Thực thu`:`Giá trị`;return `<b>${f(net*1000)}</b><small class="mu" style="display:block">${details}</small>`;}
@@ -87,7 +87,7 @@ function addTr(e){e.preventDefault();const x=e.target,s=x.s.value,k=normalizeTic
   const held=S.tr.filter(t=>t.k==k&&String(t.d||'')<=d).reduce((n,t)=>n+(t.s=='buy'?+t.q:t.s=='sell'?-+t.q:0),0);
   if(q>held)return alert('Không thể lưu lệnh bán '+f(q)+' cp '+k+'. Số lượng hiện có đến ngày '+dm(d)+' chỉ là '+f(held)+' cp. Vui lòng kiểm tra lại số lượng bán.');
  }
- const id=newEventId();S.tr.push(s=='div'?{id,d,k,s:'div',q:0,p}:s=='bonus'?{id,d,k,s:'buy',q,p:0,n:'CP thưởng'}:{id,d,k,s,q,p});if(tradeDraft&&tradeDraft.notificationId&&window.Android&&Android.dismissVpsNotification){Android.dismissVpsNotification(tradeDraft.notificationId);tradeDraft=null;}save()}
+ const id=newEventId();S.tr.push(s=='div'?{id,d,k,s:'div',q:0,p}:s=='bonus'?{id,d,k,s:'buy',q,p:0,n:'CP thưởng'}:{id,d,k,s,q,p});save()}
 function addDp(e){e.preventDefault();const x=e.target,a=num(x.a.value),d=x.d.value;if(d<CASH_START_DATE)return alert('Chỉ ghi nhận nạp/rút từ ngày 10/04/2026.');if(!(a>0))return alert('Nhập số tiền');S.dep.push({id:newEventId(),d,t:x.t.value,a});save()}
 function del(w,i){if(confirm('Xóa dòng này?')){S[w].splice(i,1);save()}}
 function saveGs(){S.cfg??={};S.cfg.gsUrl=$('#gsurl').value.trim();S.cfg.gsToken=$('#gstoken').value.trim();save();$('#gsmsg').textContent='Đã lưu cấu hình trên điện thoại.'}
@@ -98,26 +98,6 @@ function retroactiveFeesSheets(){
  if(!confirm('Cập nhật hồi tố phí VPS 0,20% khi mua, 0,20% khi bán và thuế 0,10% khi bán cho toàn bộ giao dịch cũ trên Google Sheets?'))return;
  $('#gsmsg').textContent='Đang cập nhật lại công thức phí/thuế trên các tab mã cổ phiếu...';
  Android.sheetsSync(S.cfg.gsUrl,JSON.stringify({token:S.cfg.gsToken,retroactiveFees:true,feeRate:0.2,sellTax:0.1}));
-}
-function vpsInbox(){if(!window.Android||!Android.getVpsNotifications)return [];try{return JSON.parse(Android.getVpsNotifications()||'[]')}catch(e){return []}}
-function vpsNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
-function parseVpsTrade(x){
- const raw=(x.title||'')+'\n'+(x.text||''),n=vpsNorm(raw),side=n.includes('ban')?'sell':n.includes('mua')?'buy':'';
- let tm=raw.match(/(?:mã\s*(?:ck|chứng khoán)?|ma\s*(?:ck|chung khoan)?|ticker)\s*[:：-]?\s*([A-Z]{3,5})/i);
- if(!tm)tm=raw.match(/(?:mua|bán|ban)\s+([A-Z]{3,5})/i);
- const qm=n.match(/(?:khoi luong|so luong|kl)(?:\s*(?:khop|thuc hien))?\s*[:：=]?\s*([\d.,]+)/i)||n.match(/([\d.,]+)\s*(?:cp|co phieu)/i);
- const pm=n.match(/(?:gia khop|gia thuc hien|don gia|gia)\s*[:：=]?\s*([\d.,]+)/i);
- const qty=qm?Number(qm[1].replace(/[.,]/g,'')):0;let price=pm?numd(pm[1]):0;if(price>1000)price/=1000;
- const d=new Date(Number(x.postedAt)||Date.now()),date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- return {side,ticker:tm?tm[1].toUpperCase():'',qty,price,date,ready:!!(side&&tm&&qty>0&&price>0)};
-}
-function useVpsTradeDraft(i){const a=vpsInbox(),x=a[i];if(!x)return;const p=parseVpsTrade(x);tradeDraft={...p,notificationId:x.id,raw:(x.title||'')+'\n'+(x.text||'')};tab='tr';render()}
-function dismissVpsTrade(i){const x=vpsInbox()[i];if(x&&window.Android&&Android.dismissVpsNotification)Android.dismissVpsNotification(x.id);render()}
-function vpsInboxPanel(){
- const a=vpsInbox(),access=window.Android&&Android.hasVpsNotificationAccess?Android.hasVpsNotificationAccess():false;
- let s='<div class="row"><b>Nhận thông báo khớp lệnh VPS</b><p class="mu">Chỉ đọc thông báo từ VPS SmartOne (vn.com.vpbs.smartone). Nội dung được lưu cục bộ trên thiết bị, không gửi đi nơi khác. Sổ CK chỉ nhận thông báo có dấu hiệu khớp lệnh.</p><p class="mu">'+(access?'Đã cấp quyền truy cập thông báo.':'Chưa cấp quyền truy cập thông báo.')+'</p><button class="go" style="width:100%" onclick="Android.openVpsNotificationSettings()">'+(access?'Mở cài đặt quyền thông báo':'Cấp quyền truy cập thông báo')+'</button><button class="go" style="width:100%;margin-top:6px;background:var(--mu)" onclick="render()">Làm mới danh sách</button></div>';
- if(!a.length)return s+'<p class="mu">Chưa có thông báo khớp lệnh nào. Sau khi cấp quyền, hãy chờ VPS gửi thông báo khớp lệnh để thử nghiệm.</p>';
- return s+a.slice().reverse().map((x,j)=>{const i=a.length-1-j,p=parseVpsTrade(x);return '<div class="row"><div class="top"><b>'+esc(x.title||'VPS SmartOne')+'</b><span class="mu">'+dm(p.date)+'</span></div><p style="white-space:pre-wrap;margin:8px 0">'+esc(x.text||'')+'</p><p class="mu">'+(p.ready?'Nhận diện: '+(p.side==='buy'?'MUA':'BÁN')+' '+p.ticker+' · '+f(p.qty)+' cp · '+f2(p.price)+' nghìn đồng/cp':'Chưa nhận diện đủ dữ liệu. Bạn có thể mở nháp và bổ sung thủ công.')+'</p><div class="top" style="gap:8px"><button class="go" style="flex:1" onclick="useVpsTradeDraft('+i+')">Tạo giao dịch nháp</button><button class="go" style="background:var(--mu)" onclick="dismissVpsTrade('+i+')">Bỏ qua</button></div></div>'}).join('');
 }
 function syncSheets(){
  if(!window.Android||!Android.sheetsSync)return alert('Chức năng đồng bộ chỉ dùng trong ứng dụng Android.');
@@ -164,7 +144,7 @@ function render(){const L=calc(),tin=S.dep.filter(x=>x.t=='in').reduce((a,x)=>a+
 if(tab=='gs')h=`<p class="mu">Đồng bộ các giao dịch và nạp/rút sang Google Sheets. Lãi/lỗ trong ngày không được gửi lên bảng tính. Cần triển khai Apps Script đi kèm dự án trước.</p><p class="mu">VPS Online: phí mua 0,20%, phí bán 0,20%, thuế bán 0,10%. Nút dưới đây cập nhật hồi tố công thức trên toàn bộ tab cổ phiếu; không thay đổi số lượng, ngày hay giá giao dịch.</p><label style="display:grid;gap:4px;margin:10px 0">URL Web App<input id="gsurl" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.cfg?.gsUrl||'')}"></label><label style="display:grid;gap:4px;margin:10px 0">Mã bảo mật<input id="gstoken" type="password" value="${esc(S.cfg?.gsToken||'')}" placeholder="Mã đã đặt trong Apps Script"></label><div class="top" style="gap:8px"><button class="go" style="flex:1" onclick="saveGs()">Lưu cấu hình</button><button class="go" style="flex:1" onclick="syncSheets()">Đồng bộ ngay</button></div><button class="go" style="width:100%;margin-top:8px" onclick="retroactiveFeesSheets()">Cập nhật hồi tố phí/thuế VPS trên Sheets</button><p id="gsmsg" class="mu" style="margin-top:10px">Dữ liệu đồng bộ được chống trùng bằng mã sự kiện.</p>`;
  if(tab=='bk')h=`<p class="mu">Bấm Xuất rồi sao chép toàn bộ nội dung trong ô. Ở app khác, dán vào ô này rồi bấm Nhập.</p><textarea id="bk" rows="8" style="width:100%;font:12px monospace"></textarea><div class="top" style="gap:8px;margin-top:8px"><button class="go" style="flex:1" onclick="bkOut()">Xuất</button><button class="go" style="flex:1" onclick="bkIn()">Nhập</button></div>${window.Android?'<div class="top" style="gap:8px;margin-top:8px"><button class="go" style="flex:1" onclick="Android.save(JSON.stringify(S))">Lưu ra file</button><button class="go" style="flex:1" onclick="Android.open()">Mở file</button></div><p class="mu">Chọn Google Drive hoặc OneDrive trong hộp chọn thư mục để lưu bản sao lưu lên đó.</p>':''}`;
  if(tab=='cf'){const c=S.cfg,fe=L.reduce((a,o)=>a+o.fe,0)*1000,lb='display:grid;gap:4px;font-size:13px',cur=c.h[c.h.length-1];h=`<label class="w"><input type="checkbox" ${c.on?'checked':''} onchange="setCfg('on',this.checked)"> Tính phí và thuế vào lãi/lỗ</label><form onsubmit="addRate(event)"><label style="${lb}">Phí giao dịch (%)<input name="fee" inputmode="decimal" value="${cur.fee}"></label><label style="${lb}">Thuế bán (%)<input name="tax" inputmode="decimal" value="${cur.tax}"></label><label class="w" style="${lb}">Áp dụng từ ngày<input name="d" type="date" value="${today()}"></label><button class="go w">Lưu mức mới</button></form>${c.h.map((x,i)=>`<div class="li"><span>${x.d?'Từ '+dm(x.d):'Từ đầu'}: phí ${f2(x.fee)}% · thuế ${f2(x.tax)}%</span>${c.h.length>1?`<button onclick="delRate(${i})" aria-label="Xóa">×</button>`:''}</div>`).join('')}<p class="mu">Mức mới chỉ áp dụng cho giao dịch từ ngày hiệu lực trở đi, giao dịch cũ giữ mức cũ. Để trống ngày để sửa mức gốc (áp dụng từ đầu). Phí áp dụng cho cả lệnh mua và lệnh bán, bạn tra trong biểu phí của công ty chứng khoán. Thuế thu nhập cá nhân khi bán chứng khoán là 0,1% giá trị mỗi lần bán.</p><p>Tổng phí và thuế đã tính: <b>${f(fe)}</b></p>`}
- $('#v').innerHTML=h;if(tab=='tr'&&tradeDraft){const q=$('#v form');if(q){q.s.value=tradeDraft.side||'buy';q.d.value=tradeDraft.date||today();q.k.value=tradeDraft.ticker||'';q.q.value=tradeDraft.qty||'';q.p.value=tradeDraft.price||'';}}}
+ $('#v').innerHTML=h;}
 try{const l=JSON.parse(localStorage.getItem('sk'));if(l&&l.tr)S=l}catch(e){}S.prevPx??={};S.dep=(S.dep||[]).filter(x=>String(x.d||'')>=CASH_START_DATE);S.tr=(S.tr||[]).map(t=>({...t,k:normalizeTicker(t.k)})).filter(t=>/^[A-Z0-9]{3,5}$/.test(t.k));S.cfg??={on:1,h:[{d:'',fee:0.2,tax:0.1}]};
 if(!S.cfg.vpsFeeRetro20261224){S.cfg.on=1;S.cfg.h=[{d:'',fee:0.2,tax:0.1}];S.cfg.vpsFeeRetro20261224=true;try{localStorage.setItem('sk',JSON.stringify(S))}catch(e){}}
 render();;
