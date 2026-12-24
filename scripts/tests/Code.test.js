@@ -59,27 +59,28 @@ function post(payload){return JSON.parse(context.doPost({postData:{contents:JSON
 
 let // Retroactive VPS fee/tax update must change historical buy/sell formulas,
 // while preserving dividend cash entries and transaction quantities/prices.
-const pc1 = book.getSheetByName('PC1');
-pc1.getRange(4,1).setValue(new Date(2026,0,5));
-pc1.getRange(4,2).setValue(100);
-pc1.getRange(4,3).setValue(20);
-pc1.getRange(5,1).setValue(new Date(2026,0,6));
-pc1.getRange(5,5).setValue(40);
-pc1.getRange(5,6).setValue(22);
-pc1.getRange(6,1).setValue(new Date(2026,0,7));
-pc1.getRange(6,7).setValue(5);
-pc1.getRange(6,9).setValue('ct bằng tiền');
-r=post({retroactiveFees:true,feeRate:0.2,sellTax:0.1});
+const feeSheet = new Sheet('FEE');
+book.sheets.set('FEE',feeSheet);
+feeSheet.getRange(4,1).setValue(new Date(2026,0,5));
+feeSheet.getRange(4,2).setValue(100);
+feeSheet.getRange(4,3).setValue(20);
+feeSheet.getRange(5,1).setValue(new Date(2026,0,6));
+feeSheet.getRange(5,5).setValue(40);
+feeSheet.getRange(5,6).setValue(22);
+feeSheet.getRange(6,1).setValue(new Date(2026,0,7));
+feeSheet.getRange(6,7).setValue(5);
+feeSheet.getRange(6,9).setValue('ct bằng tiền');
+let r=post({retroactiveFees:true,feeRate:0.2,sellTax:0.1});
 assert.equal(r.ok,true);
 assert.equal(r.retroactiveFees,true);
 assert.equal(r.buyRows,1);
 assert.equal(r.sellRows,1);
-assert.equal(pc1.getRange(4,4).getFormula(),'=B4*C4*(1+0.2%)');
-assert.equal(pc1.getRange(5,7).getFormula(),'=E5*F5*(1-0.2%-0.1%)');
-assert.equal(pc1.getRange(5,8).getFormula(),'=((SUM($B$4:B5)-SUM($E$4:E5))*F5+SUM($G$4:G5)-SUM($D$4:D5))*1000');
-assert.equal(pc1.getRange(6,7).getValues()[0][0],5,'cash dividend must not be overwritten');
-assert.equal(pc1.getRange(4,2).getValues()[0][0],100,'buy quantity must remain unchanged');
-assert.equal(pc1.getRange(5,6).getValues()[0][0],22,'sell price must remain unchanged');
+assert.equal(feeSheet.getRange(4,4).getFormula(),'=B4*C4*(1+0.2%)');
+assert.equal(feeSheet.getRange(5,7).getFormula(),'=E5*F5*(1-0.2%-0.1%)');
+assert.equal(feeSheet.getRange(5,8).getFormula(),'=((SUM($B$4:B5)-SUM($E$4:E5))*F5+SUM($G$4:G5)-SUM($D$4:D5))*1000');
+assert.equal(feeSheet.getRange(6,7).getValues()[0][0],5,'cash dividend must not be overwritten');
+assert.equal(feeSheet.getRange(4,2).getValues()[0][0],100,'buy quantity must remain unchanged');
+assert.equal(feeSheet.getRange(5,6).getValues()[0][0],22,'sell price must remain unchanged');
 r=post({retroactiveFees:true,feeRate:0.15,sellTax:0.1});
 assert.equal(r.ok,false,'unexpected fee schedule must be rejected');
 
