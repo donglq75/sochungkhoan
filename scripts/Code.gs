@@ -127,7 +127,7 @@ function applyRetroactiveVpsFees_(ss, feeRate, sellTax) {
           '=((SUM($B$4:B'+row+')-SUM($E$4:E'+row+'))*F'+row+
           '+SUM($G$4:G'+row+')-SUM($D$4:D'+row+')'+
           '-SUMPRODUCT($B$4:B'+row+',$C$4:C'+row+')*'+feeRate+'%'+
-          '-SUMPRODUCT($E$4:E'+row+',$F$4:F'+row+')*'+(feeRate+sellTax)+'%)*1000'
+          '-SUMPRODUCT($E$4:E'+row+',$F$4:F'+row+')*'+Number((feeRate+sellTax).toFixed(6))+'%)*1000'
         );
         sellRows++; changed = true;
       }
