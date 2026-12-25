@@ -70,7 +70,6 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
         views.setTextColor(R.id.widget_content, color);
         float textSize = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("text_size", 12.5f);
         views.setTextViewTextSize(R.id.widget_content, android.util.TypedValue.COMPLEX_UNIT_SP, textSize);
-        views.setInt(R.id.widget_content, "setTypeface", android.graphics.Typeface.MONOSPACE);
 
         Intent launch = new Intent(context, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
