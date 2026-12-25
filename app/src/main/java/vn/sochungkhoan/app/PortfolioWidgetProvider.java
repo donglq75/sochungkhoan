@@ -60,12 +60,17 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
         return String.format(Locale.US, "%.2f", value).replace('.', ',');
     }
 
+    private static String percent(double value) {
+        return String.format(Locale.US, "%+.2f%%", value * 100).replace('.', ',');
+    }
+
     private static void updateOne(Context context, AppWidgetManager manager, int id) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.portfolio_widget);
         int color = textColor(context);
         views.setTextColor(R.id.widget_content, color);
         float textSize = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("text_size", 12.5f);
         views.setTextViewTextSize(R.id.widget_content, android.util.TypedValue.COMPLEX_UNIT_SP, textSize);
+        views.setInt(R.id.widget_content, "setTypeface", android.graphics.Typeface.MONOSPACE);
 
         Intent launch = new Intent(context, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -87,19 +92,23 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                     double avg = o.optDouble("avg", 0);
                     double px = o.optDouble("px", 0);
                     double pl = o.optDouble("pl", 0);
+                    double pct = o.optDouble("pct", 0);
 
                     if (i > 0) body.append("\n");
-                    body.append(ticker)
-                        .append("  ·  ").append(money(qty))
-                        .append("  ·  ").append(price(avg))
-                        .append(" - ").append(price(px))
-                        .append(" - ");
+                    body.append(String.format(Locale.US, "%-5s  %-9s  %-7s  %-7s  ",
+                        ticker, money(qty), price(avg), price(px)));
                     int plStart = body.length();
-                    body.append(pl > 0 ? "+" : "").append(money(pl));
+                    body.append(String.format(Locale.US, "%-12s", (pl > 0 ? "+" : "") + money(pl)));
                     int plEnd = body.length();
                     int plColor = pl > 0 ? Color.rgb(22, 132, 82)
                         : (pl < 0 ? Color.rgb(211, 55, 48) : color);
                     body.setSpan(new ForegroundColorSpan(plColor), plStart, plEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    body.append("  ");
+                    int pctStart = body.length();
+                    body.append(percent(pct));
+                    int pctEnd = body.length();
+                    body.setSpan(new ForegroundColorSpan(plColor), pctStart, pctEnd,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
             }
