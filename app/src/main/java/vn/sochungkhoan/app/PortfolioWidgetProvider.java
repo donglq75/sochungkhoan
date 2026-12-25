@@ -94,10 +94,10 @@ public class PortfolioWidgetProvider extends AppWidgetProvider {
                     double pct = o.optDouble("pct", 0);
 
                     if (i > 0) body.append("\n");
-                    body.append(String.format(Locale.US, "%-5s  %-9s  %-7s  %-7s  ",
+                    body.append(String.format(Locale.US, "%-5s  %9s  %7s  %7s  ",
                         ticker, money(qty), price(avg), price(px)));
                     int plStart = body.length();
-                    body.append(String.format(Locale.US, "%-12s", (pl > 0 ? "+" : "") + money(pl)));
+                    body.append(String.format(Locale.US, "%12s", (pl > 0 ? "+" : "") + money(pl)));
                     int plEnd = body.length();
                     int plColor = pl > 0 ? Color.rgb(22, 132, 82)
                         : (pl < 0 ? Color.rgb(211, 55, 48) : color);
